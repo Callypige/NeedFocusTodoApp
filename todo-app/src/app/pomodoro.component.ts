@@ -283,13 +283,14 @@ export class PomodoroComponent {
 
     this.saveToStorage();
   }
-
+  // Format the time left into a string
   formatTime(): string {
     const minutes = Math.floor(this.timeLeft() / 60);
     const seconds = this.timeLeft() % 60;
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   }
 
+  // Get the label for the current state
   getStateLabel(): string {
     switch (this.state()) {
       case PomodoroState.WORK:
@@ -303,6 +304,7 @@ export class PomodoroComponent {
     }
   }
 
+  // Get the duration for the current state
   private getDuration(): number {
     switch (this.state()) {
       case PomodoroState.WORK:
@@ -316,6 +318,7 @@ export class PomodoroComponent {
     }
   }
 
+  // Notify the user when a session or break is complete
   private notify(message: string): void {
     if ('Notification' in window && Notification.permission === 'granted') {
       new Notification('Pomodoro Timer', { body: message });
@@ -330,15 +333,17 @@ export class PomodoroComponent {
     alert(message);
   }
 
+  // Save the current state to localStorage
   private saveToStorage(): void {
     localStorage.setItem('pomodoro', JSON.stringify({
       state: this.state(),
       timeLeft: this.timeLeft(),
       completedSessions: this.completedSessions(),
-      completedBreaks: this.completedBreaks() // ✨ Sauvegarde du compteur de pauses
+      completedBreaks: this.completedBreaks() // ✨ Save of the break counter
     }));
   }
 
+  // Load the state from localStorage
   private loadFromStorage(): void {
     const stored = localStorage.getItem('pomodoro');
     if (stored) {
@@ -347,7 +352,7 @@ export class PomodoroComponent {
         this.state.set(data.state || PomodoroState.WORK);
         this.timeLeft.set(data.timeLeft || this.getDuration());
         this.completedSessions.set(data.completedSessions || 0);
-        this.completedBreaks.set(data.completedBreaks || 0); // ✨ Chargement du compteur de pauses
+        this.completedBreaks.set(data.completedBreaks || 0); // ✨ Chargement of the break counter
       } catch (e) {
         console.error('Error loading pomodoro state:', e);
       }
