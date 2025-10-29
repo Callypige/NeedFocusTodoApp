@@ -14,7 +14,7 @@ enum PomodoroState {
   template: `
     <div class="pomodoro-container">
       <h2>Pomodoro Timer</h2>
-      
+
       <div class="state-selector">
         <button
           (click)="setState(PomodoroState.WORK)"
@@ -57,6 +57,10 @@ enum PomodoroState {
         <div class="stat">
           <span class="stat-label">Sessions completed</span>
           <span class="stat-value">{{ completedSessions() }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Breaks completed</span>
+          <span class="stat-value">{{ completedBreaks() }}</span>
         </div>
       </div>
     </div>
@@ -199,22 +203,20 @@ export class PomodoroComponent {
   PomodoroState = PomodoroState;
 
   state = signal<PomodoroState>(PomodoroState.WORK);
-  timeLeft = signal(25 * 60); // seconds
+  timeLeft = signal(25 * 60);
   isRunning = signal(false);
   completedSessions = signal(0);
+  completedBreaks = signal(0); // ✨ Nouveau signal ajouté
 
   private intervalId: any = null;
 
-  // Durations in seconds
   private readonly WORK_DURATION = 25 * 60;
   private readonly SHORT_BREAK_DURATION = 5 * 60;
   private readonly LONG_BREAK_DURATION = 15 * 60;
 
   constructor() {
-    // Load state from localStorage
     this.loadFromStorage();
 
-    // Clean up interval on component destroy
     effect(() => {
       if (!this.isRunning() && this.intervalId) {
         clearInterval(this.intervalId);
@@ -230,7 +232,7 @@ export class PomodoroComponent {
 
   start(): void {
     this.isRunning.set(true);
-    
+
     this.intervalId = setInterval(() => {
       const current = this.timeLeft();
       if (current > 0) {
@@ -259,14 +261,12 @@ export class PomodoroComponent {
 
   complete(): void {
     this.pause();
-    
+
     if (this.state() === PomodoroState.WORK) {
       this.completedSessions.update(count => count + 1);
-      
-      // Play notification sound (browser will show notification)
+
       this.notify('Work session completed! Time for a break.');
-      
-      // Auto-switch to break
+
       const count = this.completedSessions();
       if (count % 4 === 0) {
         this.setState(PomodoroState.LONG_BREAK);
@@ -274,10 +274,13 @@ export class PomodoroComponent {
         this.setState(PomodoroState.SHORT_BREAK);
       }
     } else {
+      // ✨ Compteur de pauses incrémenté ici
+      this.completedBreaks.update(count => count + 1);
+
       this.notify('Break is over! Ready to work?');
       this.setState(PomodoroState.WORK);
     }
-    
+
     this.saveToStorage();
   }
 
@@ -314,7 +317,6 @@ export class PomodoroComponent {
   }
 
   private notify(message: string): void {
-    // Browser notification
     if ('Notification' in window && Notification.permission === 'granted') {
       new Notification('Pomodoro Timer', { body: message });
     } else if ('Notification' in window && Notification.permission !== 'denied') {
@@ -324,8 +326,7 @@ export class PomodoroComponent {
         }
       });
     }
-    
-    // Fallback to alert
+
     alert(message);
   }
 
@@ -333,7 +334,8 @@ export class PomodoroComponent {
     localStorage.setItem('pomodoro', JSON.stringify({
       state: this.state(),
       timeLeft: this.timeLeft(),
-      completedSessions: this.completedSessions()
+      completedSessions: this.completedSessions(),
+      completedBreaks: this.completedBreaks() // ✨ Sauvegarde du compteur de pauses
     }));
   }
 
@@ -345,6 +347,7 @@ export class PomodoroComponent {
         this.state.set(data.state || PomodoroState.WORK);
         this.timeLeft.set(data.timeLeft || this.getDuration());
         this.completedSessions.set(data.completedSessions || 0);
+        this.completedBreaks.set(data.completedBreaks || 0); // ✨ Chargement du compteur de pauses
       } catch (e) {
         console.error('Error loading pomodoro state:', e);
       }
